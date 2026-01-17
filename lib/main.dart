@@ -1,7 +1,7 @@
+import 'package:emotion_detect_app/features/emotion/presentation/bloc/live_inference_bloc.dart';
+import 'package:emotion_detect_app/features/emotion/presentation/pages/live_inference_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ml_app/features/emotion/presentation/bloc/live_inference_bloc.dart';
-import 'package:ml_app/features/emotion/presentation/pages/live_inference_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

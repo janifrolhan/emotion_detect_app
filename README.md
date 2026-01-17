@@ -1,4 +1,4 @@
-# ml_app
+# emotion_detect_app
 
 A new Flutter project.
 

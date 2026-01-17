@@ -184,6 +184,22 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  google_mlkit_commons:
+    dependency: "direct main"
+    description:
+      name: google_mlkit_commons
+      sha256: "474bfa4ca2e59bb2ac5c83497d3d726756569792787c1f39d038fe424bbf83eb"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.7.0"
+  google_mlkit_face_detection:
+    dependency: "direct main"
+    description:
+      name: google_mlkit_face_detection
+      sha256: b4149eadbc1f84a56cb593bc46d19d6572f43a07a4051f4e65b6e60b4fec58d5
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.10.0"
   image:
     dependency: "direct main"
     description:

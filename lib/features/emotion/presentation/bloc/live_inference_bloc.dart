@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:emotion_detect_app/core/ml/emotion_inference_isolate.dart';
+import 'package:emotion_detect_app/core/ml/face_detector_service.dart';
+import 'package:emotion_detect_app/core/ml/google_ai_helper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
-import 'package:ml_app/core/ml/emotion_inference_isolate.dart';
 
 part 'live_inference_event.dart';
 part 'live_inference_state.dart';
@@ -18,6 +20,7 @@ class LiveInferenceBloc extends Bloc<LiveInferenceEvent, LiveInferenceState> {
       transformer: sequential<RunFrameEvent>(),
     ); // ensure sequential processing
   }
+final FaceDetectorService _faceDetector = FaceDetectorService();
 
   Future<void> _onLoadModel(LoadModelEvent event, Emitter emit) async {
     emit(InferenceLoadingState());
@@ -38,11 +41,27 @@ class LiveInferenceBloc extends Bloc<LiveInferenceEvent, LiveInferenceState> {
       return;
     }
 
-    if (_isProcessing) return; // skip if already running
+    if (_isProcessing) return;
     _isProcessing = true;
 
     try {
-      final result = await _isolateManager!.runInferenceOnFrame(event.frame);
+      // Convert camera frame to InputImage
+      final inputImage = cameraFrameToInputImage(event.frame);
+
+      // Detect faces
+      final faces = await _faceDetector.detect(inputImage);
+
+      if (faces.isEmpty) {
+        _isProcessing = false;
+        return;
+      }
+
+      // Send frame + face box to isolate
+      final result = await _isolateManager!.runInferenceOnFrame(
+        event.frame,
+        faces.first.boundingBox,
+      );
+
       emit(InferenceResultState(result['label'], result['score']));
     } catch (e) {
       emit(InferenceErrorState('Inference error: $e'));
@@ -57,3 +76,4 @@ class LiveInferenceBloc extends Bloc<LiveInferenceEvent, LiveInferenceState> {
     return super.close();
   }
 }
+

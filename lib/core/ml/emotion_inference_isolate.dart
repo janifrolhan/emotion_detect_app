@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:emotion_detect_app/features/emotion/presentation/pages/live_inference_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
-import 'package:ml_app/features/emotion/presentation/pages/live_inference_screen.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
 class EmotionInferenceIsolate {
@@ -39,12 +39,20 @@ class EmotionInferenceIsolate {
     await ready.future;
     _running = true;
   }
-
-  Future<Map<String, dynamic>> runInferenceOnFrame(CameraFrame frame) async {
+Future<Map<String, dynamic>> runInferenceOnFrame(
+    CameraFrame frame,
+    Rect faceBox,
+  ) async {
     final responsePort = ReceivePort();
     _sendPort.send({
       'cmd': 'infer',
       'frame': _serializeFrame(frame),
+      'faceBox': {
+        'x': faceBox.left,
+        'y': faceBox.top,
+        'w': faceBox.width,
+        'h': faceBox.height,
+      },
       'reply': responsePort.sendPort,
     });
 
@@ -52,6 +60,7 @@ class EmotionInferenceIsolate {
     responsePort.close();
     return result;
   }
+
 
   void stopIsolate() {
     if (_running) {
@@ -103,14 +112,45 @@ class EmotionInferenceIsolate {
         } else if (cmd == 'infer') {
           final reply = msg['reply'] as SendPort;
           final frame = msg['frame'] as Map<String, dynamic>;
+          final faceBox = msg['faceBox'] as Map<String, dynamic>;
 
           try {
             final rgbBytes = _yuv420ToRgb(frame);
-            final input = _preprocess(
+
+            final width = frame['width'];
+            final height = frame['height'];
+
+            final fullImage = img.Image.fromBytes(
+              width,
+              height,
               rgbBytes,
-              frame['width'],
-              frame['height'],
-            ); // Already normalized & resized
+              format: img.Format.rgb,
+            );
+
+            final x = faceBox['x'].toInt();
+            final y = faceBox['y'].toInt();
+            final w = faceBox['w'].toInt();
+            final h = faceBox['h'].toInt();
+
+            final cropX = x.clamp(0, fullImage.width - 1);
+            final cropY = y.clamp(0, fullImage.height - 1);
+            final cropW = w.clamp(1, fullImage.width - cropX);
+            final cropH = h.clamp(1, fullImage.height - cropY);
+
+            final faceImage = img.copyCrop(
+              fullImage,
+              cropX,
+              cropY,
+              cropW,
+              cropH,
+            );
+
+            final input = _preprocess(
+              faceImage.getBytes(format: img.Format.rgb),
+              faceImage.width,
+              faceImage.height,
+            );
+
             final output = List.generate(1, (_) => List.filled(3, 0.0));
 
             interpreter.run(input, output);
@@ -124,6 +164,7 @@ class EmotionInferenceIsolate {
             reply.send({'error': e.toString()});
           }
         }
+
       }
     }
   }

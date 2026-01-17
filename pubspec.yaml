@@ -1,4 +1,4 @@
-name: ml_app
+name: emotion_detect_app
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -41,6 +41,8 @@ dependencies:
   path_provider: ^2.1.4
   meta: ^1.16.0
   bloc_concurrency: ^0.3.0
+  google_mlkit_face_detection: ^0.10.0
+  google_mlkit_commons: 0.7.0
 
   
 dev_dependencies:
