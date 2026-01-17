@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:camera/camera.dart';
+import 'package:emotion_detect_app/core/ml/camera_frame.dart';
 import 'package:emotion_detect_app/core/ml/emotion_inference_isolate.dart';
 import 'package:emotion_detect_app/core/ml/face_detector_service.dart';
 import 'package:emotion_detect_app/core/ml/google_ai_helper.dart';
@@ -46,21 +49,42 @@ final FaceDetectorService _faceDetector = FaceDetectorService();
 
     try {
       // Convert camera frame to InputImage
-      final inputImage = cameraFrameToInputImage(event.frame);
+      final inputImage = cameraFrameToInputImage(event.image);
 
       // Detect faces
       final faces = await _faceDetector.detect(inputImage);
-
       if (faces.isEmpty) {
+        emit(NoFaceState());
+
         _isProcessing = false;
         return;
       }
 
-      // Send frame + face box to isolate
-      final result = await _isolateManager!.runInferenceOnFrame(
-        event.frame,
-        faces.first.boundingBox,
+      if (faces.isNotEmpty) {
+        emit(FaceDetectedState(faces.first.boundingBox));
+      }
+      final rect = faces.first.boundingBox;
+
+      final faceBox = {
+        'x': rect.left,
+        'y': rect.top,
+        'w': rect.width,
+        'h': rect.height,
+      };
+      if (faces.isEmpty) {
+        _isProcessing = false;
+        return;
+      }
+      final frame = CameraFrame(
+        planes: event.image.planes,
+        width: event.image.width,
+        height: event.image.height,
+        rotation: 0,
+        format: event.image.format.group,
       );
+      // Send frame + face box to isolate
+      final result = await _isolateManager!.runInferenceOnFrame(frame, faceBox);
+
 
       emit(InferenceResultState(result['label'], result['score']));
     } catch (e) {

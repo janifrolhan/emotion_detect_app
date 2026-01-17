@@ -13,3 +13,10 @@ class InferenceErrorState extends LiveInferenceState {
   final String message;
   InferenceErrorState(this.message);
 }
+
+class FaceDetectedState extends LiveInferenceState {
+  final Rect faceRect;
+  FaceDetectedState(this.faceRect);
+}
+
+class NoFaceState extends LiveInferenceState {}

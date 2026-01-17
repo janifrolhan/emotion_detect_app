@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:emotion_detect_app/features/emotion/presentation/pages/live_inference_screen.dart';
+import 'package:emotion_detect_app/core/ml/camera_frame.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
@@ -41,18 +41,14 @@ class EmotionInferenceIsolate {
   }
 Future<Map<String, dynamic>> runInferenceOnFrame(
     CameraFrame frame,
-    Rect faceBox,
+    Map<String, double> faceBox,
   ) async {
     final responsePort = ReceivePort();
+
     _sendPort.send({
       'cmd': 'infer',
       'frame': _serializeFrame(frame),
-      'faceBox': {
-        'x': faceBox.left,
-        'y': faceBox.top,
-        'w': faceBox.width,
-        'h': faceBox.height,
-      },
+      'faceBox': faceBox, // already a map
       'reply': responsePort.sendPort,
     });
 
@@ -60,6 +56,7 @@ Future<Map<String, dynamic>> runInferenceOnFrame(
     responsePort.close();
     return result;
   }
+
 
 
   void stopIsolate() {
@@ -117,8 +114,8 @@ Future<Map<String, dynamic>> runInferenceOnFrame(
           try {
             final rgbBytes = _yuv420ToRgb(frame);
 
-            final width = frame['width'];
-            final height = frame['height'];
+            final width = frame['width'] as int;
+            final height = frame['height'] as int;
 
             final fullImage = img.Image.fromBytes(
               width,
